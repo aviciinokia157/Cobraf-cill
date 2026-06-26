@@ -1,0 +1,1094 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1.0"/>
+<meta name="mobile-web-app-capable" content="yes"/>
+<meta name="apple-mobile-web-app-capable" content="yes"/>
+<meta name="apple-mobile-web-app-title" content="CobraFácil"/>
+<title>CobraFácil — Controle de Cobranças</title>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --green:#2d6a4f;--green2:#40916c;--green3:#74c69d;--green-light:#d8f3dc;
+  --black:#0d1117;--gray1:#161b22;--gray2:#21262d;--gray3:#30363d;--gray4:#484f58;
+  --gray5:#6e7681;--gray6:#8b949e;--gray7:#c9d1d9;--gray8:#e6edf3;--white:#f0f6fc;
+  --red:#da3633;--red-bg:#3d1a1a;--amber:#d29922;--amber-bg:#3a2d0a;
+  --blue:#388bfd;--blue-bg:#1a2d4a;
+  --radius:10px;--radius-lg:14px;--radius-xl:20px;
+  --shadow:0 1px 3px rgba(0,0,0,.4);
+}
+body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;background:var(--black);color:var(--gray7);min-height:100vh;font-size:14px}
+/* ─── LIGHT MODE ─── */
+body.light{--black:#f8fafb;--gray1:#ffffff;--gray2:#f0f4f8;--gray3:#e2e8f0;--gray4:#cbd5e1;--gray5:#94a3b8;--gray6:#64748b;--gray7:#1e293b;--gray8:#0f172a;--white:#0f172a;--red-bg:#fef2f2;--amber-bg:#fffbeb;--blue-bg:#eff6ff;--shadow:0 1px 3px rgba(0,0,0,.1)}
+
+/* ─── AUTH ─── */
+.auth-wrap{min-height:100vh;display:flex;align-items:center;justify-content:center;padding:20px;background:var(--black)}
+.auth-card{background:var(--gray1);border:1px solid var(--gray3);border-radius:var(--radius-xl);padding:36px 32px;width:100%;max-width:420px}
+.auth-logo{text-align:center;margin-bottom:28px}
+.auth-logo .logo-icon{width:52px;height:52px;background:var(--green);border-radius:14px;display:inline-flex;align-items:center;justify-content:center;font-size:26px;margin-bottom:10px}
+.auth-logo h1{font-size:22px;font-weight:700;color:var(--white)}
+.auth-logo p{font-size:13px;color:var(--gray6);margin-top:3px}
+.auth-tabs{display:flex;background:var(--gray2);border-radius:var(--radius);padding:3px;margin-bottom:24px}
+.auth-tab{flex:1;text-align:center;padding:8px;border-radius:8px;cursor:pointer;font-size:13px;font-weight:500;color:var(--gray5);transition:all .15s}
+.auth-tab.active{background:var(--gray1);color:var(--white);box-shadow:var(--shadow)}
+.field{margin-bottom:14px}
+.field label{display:block;font-size:11px;font-weight:600;color:var(--gray6);text-transform:uppercase;letter-spacing:.05em;margin-bottom:5px}
+.field input,.field select,.field textarea{width:100%;padding:10px 12px;border-radius:var(--radius);border:1px solid var(--gray3);background:var(--gray2);color:var(--gray7);font-size:14px;outline:none;transition:border .15s;font-family:inherit}
+.field input:focus,.field select:focus,.field textarea:focus{border-color:var(--green2);background:var(--gray1)}
+.field textarea{resize:vertical;min-height:70px}
+.field-row{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.field-row3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px}
+.btn{width:100%;padding:11px;border-radius:var(--radius);border:none;font-size:14px;font-weight:600;cursor:pointer;transition:all .15s}
+.btn-primary{background:var(--green);color:#fff}
+.btn-primary:hover{background:var(--green2)}
+.btn-sm{width:auto;padding:6px 14px;font-size:12px;font-weight:500}
+.btn-ghost{background:transparent;border:1px solid var(--gray3);color:var(--gray6)}
+.btn-ghost:hover{background:var(--gray2);color:var(--gray7)}
+.btn-danger{background:var(--red-bg);color:var(--red);border:1px solid transparent}
+.btn-danger:hover{border-color:var(--red)}
+.auth-link{text-align:center;margin-top:16px;font-size:13px;color:var(--gray5)}
+.auth-link a{color:var(--green3);cursor:pointer;text-decoration:none}
+.auth-link a:hover{text-decoration:underline}
+.error-msg{background:var(--red-bg);border:1px solid var(--red);color:var(--red);border-radius:var(--radius);padding:10px 12px;font-size:13px;margin-bottom:14px}
+.success-msg{background:#1a3d2b;border:1px solid var(--green);color:var(--green3);border-radius:var(--radius);padding:10px 12px;font-size:13px;margin-bottom:14px}
+
+/* ─── LAYOUT ─── */
+#app{display:none;min-height:100vh}
+.sidebar{width:220px;background:var(--gray1);border-right:1px solid var(--gray3);position:fixed;top:0;left:0;height:100vh;display:flex;flex-direction:column;z-index:200;transition:transform .2s}
+.sidebar-logo{padding:18px 16px;border-bottom:1px solid var(--gray3);display:flex;align-items:center;gap:10px}
+.sidebar-logo .s-icon{width:34px;height:34px;background:var(--green);border-radius:9px;display:flex;align-items:center;justify-content:center;font-size:17px;flex-shrink:0}
+.sidebar-logo span{font-size:15px;font-weight:700;color:var(--white)}
+nav{flex:1;padding:10px 8px;overflow-y:auto}
+.nav-item{display:flex;align-items:center;gap:10px;padding:9px 10px;border-radius:var(--radius);cursor:pointer;color:var(--gray5);font-size:13px;font-weight:500;margin-bottom:2px;transition:all .15s;border:none;background:none;width:100%;text-align:left}
+.nav-item:hover{background:var(--gray2);color:var(--gray7)}
+.nav-item.active{background:rgba(45,106,79,.25);color:var(--green3)}
+.nav-item .ni{font-size:16px;width:20px;text-align:center;flex-shrink:0}
+.sidebar-footer{padding:12px 8px;border-top:1px solid var(--gray3)}
+.user-chip{display:flex;align-items:center;gap:8px;padding:8px 10px;border-radius:var(--radius)}
+.user-avatar{width:30px;height:30px;border-radius:50%;background:var(--green);display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:700;color:#fff;flex-shrink:0}
+.user-info{flex:1;min-width:0}
+.user-name{font-size:12px;font-weight:600;color:var(--white);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.user-role{font-size:10px;color:var(--gray5)}
+.main{margin-left:220px;min-height:100vh;display:flex;flex-direction:column}
+.topbar{background:var(--gray1);border-bottom:1px solid var(--gray3);padding:0 20px;height:52px;display:flex;align-items:center;justify-content:space-between;position:sticky;top:0;z-index:100}
+.topbar-left{display:flex;align-items:center;gap:12px}
+.topbar h2{font-size:16px;font-weight:600;color:var(--white)}
+.topbar-right{display:flex;align-items:center;gap:8px}
+.icon-btn{width:34px;height:34px;border-radius:var(--radius);border:1px solid var(--gray3);background:transparent;color:var(--gray5);font-size:16px;cursor:pointer;display:flex;align-items:center;justify-content:center;transition:all .15s}
+.icon-btn:hover{background:var(--gray2);color:var(--gray7)}
+.content{padding:20px;flex:1}
+.hamburger{display:none}
+
+/* ─── CARDS ─── */
+.stat-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:14px;margin-bottom:20px}
+.stat-card{background:var(--gray1);border:1px solid var(--gray3);border-radius:var(--radius-lg);padding:16px}
+.stat-top{display:flex;align-items:center;justify-content:space-between;margin-bottom:10px}
+.stat-icon{width:36px;height:36px;border-radius:9px;display:flex;align-items:center;justify-content:center;font-size:18px}
+.stat-icon.green{background:rgba(45,106,79,.25)}
+.stat-icon.amber{background:var(--amber-bg)}
+.stat-icon.red{background:var(--red-bg)}
+.stat-icon.blue{background:var(--blue-bg)}
+.stat-label{font-size:11px;color:var(--gray5);text-transform:uppercase;letter-spacing:.05em}
+.stat-value{font-size:24px;font-weight:700;color:var(--white)}
+.stat-sub{font-size:11px;color:var(--gray5);margin-top:3px}
+
+/* ─── TABLE ─── */
+.section-header{display:flex;align-items:center;justify-content:space-between;margin-bottom:14px;flex-wrap:wrap;gap:10px}
+.section-title{font-size:15px;font-weight:600;color:var(--white)}
+.filters{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:14px}
+.filters input,.filters select{padding:7px 10px;border-radius:var(--radius);border:1px solid var(--gray3);background:var(--gray2);color:var(--gray7);font-size:13px;outline:none;height:34px}
+.filters input:focus,.filters select:focus{border-color:var(--green2)}
+.filters input{min-width:180px}
+.table-wrap{background:var(--gray1);border:1px solid var(--gray3);border-radius:var(--radius-lg);overflow:hidden;overflow-x:auto}
+table{width:100%;border-collapse:collapse;min-width:600px}
+thead tr{background:var(--gray2)}
+th{padding:10px 14px;text-align:left;font-size:10px;font-weight:600;color:var(--gray5);text-transform:uppercase;letter-spacing:.05em;border-bottom:1px solid var(--gray3);white-space:nowrap}
+td{padding:10px 14px;border-bottom:1px solid var(--gray3);color:var(--gray7);vertical-align:middle}
+tr:last-child td{border-bottom:none}
+tr:hover td{background:var(--gray2)}
+.actions-cell{display:flex;gap:6px;align-items:center}
+.empty-row td{text-align:center;padding:2.5rem;color:var(--gray5)}
+
+/* ─── BADGES ─── */
+.badge{display:inline-block;padding:3px 9px;border-radius:100px;font-size:11px;font-weight:600}
+.badge-pago{background:rgba(45,106,79,.25);color:var(--green3)}
+.badge-pendente{background:var(--amber-bg);color:var(--amber)}
+.badge-atrasado{background:var(--red-bg);color:var(--red)}
+
+/* ─── MODAL ─── */
+.overlay{display:none;position:fixed;inset:0;background:rgba(0,0,0,.6);z-index:500;align-items:center;justify-content:center;padding:16px}
+.overlay.open{display:flex}
+.modal{background:var(--gray1);border:1px solid var(--gray3);border-radius:var(--radius-xl);width:100%;max-width:560px;max-height:90vh;display:flex;flex-direction:column;animation:fadeUp .2s ease}
+@keyframes fadeUp{from{transform:translateY(20px);opacity:0}to{transform:translateY(0);opacity:1}}
+.modal-header{padding:18px 20px 14px;border-bottom:1px solid var(--gray3);display:flex;align-items:center;justify-content:space-between;flex-shrink:0}
+.modal-header h3{font-size:16px;font-weight:600;color:var(--white)}
+.modal-body{padding:20px;overflow-y:auto;flex:1}
+.modal-footer{padding:14px 20px;border-top:1px solid var(--gray3);display:flex;gap:10px;justify-content:flex-end;flex-shrink:0}
+.close-btn{background:none;border:none;color:var(--gray5);font-size:20px;cursor:pointer;line-height:1}
+.close-btn:hover{color:var(--gray7)}
+
+/* ─── CHART ─── */
+.chart-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:14px;margin-bottom:20px}
+.chart-card{background:var(--gray1);border:1px solid var(--gray3);border-radius:var(--radius-lg);padding:16px}
+.chart-title{font-size:13px;font-weight:600;color:var(--white);margin-bottom:14px}
+
+/* ─── CALC BOX ─── */
+.calc-box{background:var(--gray2);border:1px solid var(--gray3);border-radius:var(--radius);padding:14px;margin-top:14px}
+.calc-box h4{font-size:11px;font-weight:600;color:var(--green3);text-transform:uppercase;letter-spacing:.05em;margin-bottom:10px}
+.calc-row{display:flex;justify-content:space-between;font-size:12px;margin-bottom:6px}
+.calc-row span:first-child{color:var(--gray5)}
+.calc-row span:last-child{color:var(--gray7);font-weight:500}
+.calc-total{border-top:1px solid var(--gray3);padding-top:8px;margin-top:6px;font-weight:700;color:var(--white)}
+
+/* ─── HIST ─── */
+.hist-item{display:flex;align-items:center;gap:10px;padding:10px 0;border-bottom:1px solid var(--gray3)}
+.hist-item:last-child{border-bottom:none}
+.hist-dot{width:8px;height:8px;border-radius:50%;flex-shrink:0}
+.hist-dot.green{background:var(--green3)}
+.hist-dot.red{background:var(--red)}
+.hist-dot.amber{background:var(--amber)}
+.hist-info{flex:1}
+.hist-label{font-size:13px;color:var(--gray7)}
+.hist-date{font-size:11px;color:var(--gray5)}
+.hist-val{font-size:13px;font-weight:600;color:var(--white)}
+
+/* ─── TOAST ─── */
+#toast{position:fixed;bottom:24px;right:20px;z-index:9999;display:flex;flex-direction:column;gap:8px}
+.toast{background:var(--gray1);border:1px solid var(--gray3);border-radius:var(--radius);padding:12px 16px;font-size:13px;color:var(--gray7);box-shadow:0 4px 16px rgba(0,0,0,.3);animation:fadeUp .2s ease;min-width:240px}
+.toast.ok{border-left:3px solid var(--green3)}
+.toast.err{border-left:3px solid var(--red)}
+
+/* ─── RESPONSIVE ─── */
+@media(max-width:768px){
+  .sidebar{transform:translateX(-100%)}
+  .sidebar.open{transform:translateX(0)}
+  .main{margin-left:0}
+  .hamburger{display:flex}
+  .sidebar-overlay{display:none;position:fixed;inset:0;background:rgba(0,0,0,.5);z-index:199}
+  .sidebar-overlay.open{display:block}
+  .field-row,.field-row3{grid-template-columns:1fr}
+  .stat-grid{grid-template-columns:1fr 1fr}
+  .chart-grid{grid-template-columns:1fr}
+}
+@media(max-width:400px){.stat-grid{grid-template-columns:1fr}}
+
+.creditos{text-align:center;padding:20px;margin-top:30px;font-size:14px}
+.creditos a{display:inline-flex;align-items:center;gap:8px;color:#9ca3af;text-decoration:none;font-weight:600;transition:all .3s ease}
+.creditos a:hover{color:#E1306C;transform:translateY(-2px) scale(1.05);text-shadow:0 0 10px rgba(225,48,108,.4)}
+.creditos .icon{font-size:18px;transition:transform .3s ease}
+.creditos a:hover .icon{transform:rotate(10deg) scale(1.15)}
+
+</style>
+</head>
+<body>
+
+<!-- AUTH -->
+<div id="auth-wrap" class="auth-wrap">
+  <div class="auth-card">
+    <div class="auth-logo">
+      <div class="logo-icon">💰</div>
+      <h1>CobraFácil</h1>
+      <p>Controle de cobranças simplificado</p>
+    </div>
+    <div id="auth-msg"></div>
+    <!-- LOGIN -->
+    <div id="view-login">
+      <div class="auth-tabs">
+        <div class="auth-tab active" onclick="showAuthTab('login')">Entrar</div>
+        <div class="auth-tab" onclick="showAuthTab('register')">Cadastrar</div>
+      </div>
+      <div class="field"><label>E-mail</label><input type="email" id="l-email" placeholder="seu@email.com" /></div>
+      <div class="field"><label>Senha</label><input type="password" id="l-pass" placeholder="••••••••" onkeydown="if(e.key==='Enter')doLogin(event)" /></div>
+      <button class="btn btn-primary" onclick="doLogin()">Entrar</button>
+      <div class="auth-link"><a onclick="showView('recover')">Esqueci minha senha</a></div>
+    </div>
+    <!-- REGISTER -->
+    <div id="view-register" style="display:none">
+      <div class="auth-tabs">
+        <div class="auth-tab" onclick="showAuthTab('login')">Entrar</div>
+        <div class="auth-tab active" onclick="showAuthTab('register')">Cadastrar</div>
+      </div>
+      <div class="field"><label>Nome completo</label><input type="text" id="r-name" placeholder="João Silva" /></div>
+      <div class="field"><label>E-mail</label><input type="email" id="r-email" placeholder="seu@email.com" /></div>
+      <div class="field"><label>Senha</label><input type="password" id="r-pass" placeholder="Mínimo 6 caracteres" /></div>
+      <div class="field"><label>Confirmar senha</label><input type="password" id="r-pass2" placeholder="Repita a senha" /></div>
+      <button class="btn btn-primary" onclick="doRegister()">Criar conta</button>
+    </div>
+    <!-- RECOVER -->
+    <div id="view-recover" style="display:none">
+      <div style="margin-bottom:16px"><a onclick="showView('login')" style="color:var(--gray5);cursor:pointer;font-size:13px">← Voltar</a></div>
+      <div class="field"><label>E-mail cadastrado</label><input type="email" id="rec-email" placeholder="seu@email.com" /></div>
+      <button class="btn btn-primary" onclick="doRecover()">Enviar nova senha</button>
+    </div>
+  </div>
+</div>
+
+<!-- SIDEBAR OVERLAY -->
+<div class="sidebar-overlay" id="sb-overlay" onclick="closeSidebar()"></div>
+
+<!-- APP -->
+<div id="app">
+  <aside class="sidebar" id="sidebar">
+    <div class="sidebar-logo">
+      <div class="s-icon">💰</div>
+      <span>CobraFácil</span>
+    </div>
+    <nav>
+      <button class="nav-item active" onclick="goto('dashboard')"><span class="ni">📊</span>Dashboard</button>
+      <button class="nav-item" onclick="goto('clientes')"><span class="ni">👥</span>Clientes</button>
+      <button class="nav-item" onclick="goto('cobrancas')"><span class="ni">📋</span>Cobranças</button>
+      <button class="nav-item" onclick="goto('historico')"><span class="ni">🕐</span>Histórico</button>
+      <button class="nav-item" onclick="goto('relatorios')"><span class="ni">📄</span>Relatórios</button>
+    </nav>
+    <div class="sidebar-footer">
+      <div class="user-chip">
+        <div class="user-avatar" id="nav-avatar">?</div>
+        <div class="user-info">
+          <div class="user-name" id="nav-name">—</div>
+          <div class="user-role">Administrador</div>
+        </div>
+        <button class="icon-btn" onclick="doLogout()" title="Sair" style="width:28px;height:28px;font-size:14px">🚪</button>
+      </div>
+    </div>
+  </aside>
+
+  <div class="main">
+    <div class="topbar">
+      <div class="topbar-left">
+        <button class="icon-btn hamburger" onclick="toggleSidebar()">☰</button>
+        <h2 id="page-title">Dashboard</h2>
+      </div>
+      <div class="topbar-right">
+        <button class="icon-btn" onclick="toggleTheme()" id="theme-btn" title="Tema">🌙</button>
+      </div>
+    </div>
+    <div class="content" id="content"></div>
+  </div>
+</div>
+
+<div id="toast"></div>
+
+<!-- MODAL CLIENTE -->
+<div class="overlay" id="modal-cliente">
+  <div class="modal">
+    <div class="modal-header">
+      <h3 id="mc-title">Novo Cliente</h3>
+      <button class="close-btn" onclick="closeModal('modal-cliente')">✕</button>
+    </div>
+    <div class="modal-body">
+      <input type="hidden" id="mc-id"/>
+      <div class="field"><label>Nome completo *</label><input type="text" id="mc-nome" placeholder="Nome do cliente" /></div>
+      <div class="field-row">
+        <div class="field"><label>Telefone</label><input type="tel" id="mc-tel" placeholder="(11) 99999-9999" oninput="maskTel(this)" /></div>
+        <div class="field"><label>CPF</label><input type="text" id="mc-cpf" placeholder="000.000.000-00" oninput="maskCPF(this)" /></div>
+      </div>
+      <div class="field"><label>Endereço</label><input type="text" id="mc-end" placeholder="Rua, número, bairro, cidade" /></div>
+      <div class="field"><label>Observações</label><textarea id="mc-obs" placeholder="Anotações sobre o cliente..."></textarea></div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-ghost btn-sm" onclick="closeModal('modal-cliente')">Cancelar</button>
+      <button class="btn btn-primary btn-sm" onclick="saveCliente()">Salvar</button>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL COBRANÇA -->
+<div class="overlay" id="modal-cobranca">
+  <div class="modal">
+    <div class="modal-header">
+      <h3 id="mb-title">Nova Cobrança</h3>
+      <button class="close-btn" onclick="closeModal('modal-cobranca')">✕</button>
+    </div>
+    <div class="modal-body">
+      <input type="hidden" id="mb-id"/>
+      <div class="field">
+        <label>Cliente *</label>
+        <select id="mb-cliente"></select>
+      </div>
+      <div class="field-row">
+        <div class="field"><label>Valor original (R$) *</label><input type="number" id="mb-valor" step="0.01" min="0" oninput="calcPreview()" /></div>
+        <div class="field"><label>Taxa de juros (% a.m.)</label><input type="number" id="mb-juros" step="0.01" min="0" value="0" oninput="calcPreview()" /></div>
+      </div>
+      <div class="field-row">
+        <div class="field"><label>Data empréstimo *</label><input type="date" id="mb-data-emp" oninput="calcPreview()" /></div>
+        <div class="field"><label>Data vencimento *</label><input type="date" id="mb-data-venc" oninput="calcPreview()" /></div>
+      </div>
+      <div class="field-row">
+        <div class="field"><label>Multa por atraso (%)</label><input type="number" id="mb-multa" step="0.01" min="0" value="0" oninput="calcPreview()" /></div>
+        <div class="field"><label>Status</label>
+          <select id="mb-status">
+            <option value="pendente">Pendente</option>
+            <option value="pago">Pago</option>
+            <option value="atrasado">Atrasado</option>
+          </select>
+        </div>
+      </div>
+      <div class="field"><label>Observações</label><textarea id="mb-obs" placeholder="Anotações sobre a cobrança..."></textarea></div>
+      <div class="calc-box" id="calc-preview" style="display:none">
+        <h4>Cálculo automático</h4>
+        <div class="calc-row"><span>Valor original</span><span id="cp-orig">—</span></div>
+        <div class="calc-row"><span>Dias em atraso</span><span id="cp-dias">—</span></div>
+        <div class="calc-row"><span>Juros simples</span><span id="cp-jsimples">—</span></div>
+        <div class="calc-row"><span>Juros compostos</span><span id="cp-jcompostos">—</span></div>
+        <div class="calc-row"><span>Multa</span><span id="cp-multa">—</span></div>
+        <div class="calc-row calc-total"><span>Total atualizado</span><span id="cp-total">—</span></div>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-ghost btn-sm" onclick="closeModal('modal-cobranca')">Cancelar</button>
+      <button class="btn btn-primary btn-sm" onclick="saveCobranca()">Salvar</button>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL PAGAMENTO -->
+<div class="overlay" id="modal-pagamento">
+  <div class="modal" style="max-width:400px">
+    <div class="modal-header">
+      <h3>Registrar Pagamento</h3>
+      <button class="close-btn" onclick="closeModal('modal-pagamento')">✕</button>
+    </div>
+    <div class="modal-body">
+      <input type="hidden" id="mp-id"/>
+      <div class="field"><label>Valor recebido (R$) *</label><input type="number" id="mp-valor" step="0.01" min="0" /></div>
+      <div class="field"><label>Data do pagamento *</label><input type="date" id="mp-data" /></div>
+      <div class="field"><label>Observação</label><input type="text" id="mp-obs" placeholder="Ex: PIX, dinheiro, parcial..." /></div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-ghost btn-sm" onclick="closeModal('modal-pagamento')">Cancelar</button>
+      <button class="btn btn-primary btn-sm" onclick="savePagamento()">Confirmar</button>
+    </div>
+  </div>
+</div>
+
+<script>
+// ═══════════════════════════════════════════════
+// STORAGE & CRYPTO HELPERS
+// ═══════════════════════════════════════════════
+const DB = {
+  get(k){try{return JSON.parse(localStorage.getItem(k))}catch{return null}},
+  set(k,v){localStorage.setItem(k,JSON.stringify(v))},
+  del(k){localStorage.removeItem(k)}
+};
+
+// Simple hash (não é bcrypt, mas funciona offline)
+async function hashPass(pass){
+  const buf = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(pass+'cf_salt_2024'));
+  return Array.from(new Uint8Array(buf)).map(b=>b.toString(16).padStart(2,'0')).join('');
+}
+
+// ═══════════════════════════════════════════════
+// SESSION
+// ═══════════════════════════════════════════════
+let currentUser = null;
+const SESSION_KEY = 'cf_session';
+
+function getUsers(){return DB.get('cf_users')||{}}
+function saveUsers(u){DB.set('cf_users',u)}
+function getMyData(key){
+  const store = DB.get('cf_data_'+currentUser.id)||{};
+  return store[key]||[];
+}
+function saveMyData(key,val){
+  const store = DB.get('cf_data_'+currentUser.id)||{};
+  store[key]=val;
+  DB.set('cf_data_'+currentUser.id,store);
+}
+
+function initSession(){
+  const s = DB.get(SESSION_KEY);
+  if(s && s.id){
+    const users = getUsers();
+    if(users[s.id]){
+      currentUser = {id:s.id, name:users[s.id].name, email:users[s.id].email};
+      startApp();
+      return;
+    }
+  }
+  document.getElementById('auth-wrap').style.display='flex';
+}
+
+// ═══════════════════════════════════════════════
+// AUTH VIEWS
+// ═══════════════════════════════════════════════
+function showAuthTab(tab){
+  showView(tab==='login'?'login':'register');
+}
+function showView(v){
+  ['login','register','recover'].forEach(x=>{
+    document.getElementById('view-'+x).style.display=x===v?'block':'none';
+  });
+  document.getElementById('auth-msg').innerHTML='';
+  document.querySelectorAll('.auth-tab').forEach((t,i)=>{
+    t.classList.toggle('active',
+      (v==='login'&&i===0)||(v==='register'&&i===1)
+    );
+  });
+}
+function authMsg(msg,ok){
+  document.getElementById('auth-msg').innerHTML=`<div class="${ok?'success-msg':'error-msg'}">${msg}</div>`;
+}
+
+async function doRegister(){
+  const name=document.getElementById('r-name').value.trim();
+  const email=document.getElementById('r-email').value.trim().toLowerCase();
+  const pass=document.getElementById('r-pass').value;
+  const pass2=document.getElementById('r-pass2').value;
+  if(!name||!email||!pass)return authMsg('Preencha todos os campos.');
+  if(pass!==pass2)return authMsg('As senhas não coincidem.');
+  if(pass.length<6)return authMsg('Senha deve ter no mínimo 6 caracteres.');
+  const users=getUsers();
+  if(Object.values(users).find(u=>u.email===email))return authMsg('E-mail já cadastrado.');
+  const id='u_'+Date.now();
+  const hash=await hashPass(pass);
+  users[id]={id,name,email,hash};
+  saveUsers(users);
+  authMsg('Conta criada! Faça login.', true);
+  showView('login');
+  document.getElementById('l-email').value=email;
+}
+
+async function doLogin(){
+  const email=document.getElementById('l-email').value.trim().toLowerCase();
+  const pass=document.getElementById('l-pass').value;
+  if(!email||!pass)return authMsg('Preencha e-mail e senha.');
+  const users=getUsers();
+  const user=Object.values(users).find(u=>u.email===email);
+  if(!user)return authMsg('E-mail não encontrado.');
+  const hash=await hashPass(pass);
+  if(hash!==user.hash)return authMsg('Senha incorreta.');
+  DB.set(SESSION_KEY,{id:user.id});
+  currentUser={id:user.id,name:user.name,email:user.email};
+  startApp();
+}
+
+async function doRecover(){
+  const email=document.getElementById('rec-email').value.trim().toLowerCase();
+  if(!email)return authMsg('Digite seu e-mail.');
+  const users=getUsers();
+  const user=Object.values(users).find(u=>u.email===email);
+  if(!user)return authMsg('E-mail não encontrado.');
+  // gerar senha temporária
+  const newPass='CF'+Math.random().toString(36).slice(2,8).toUpperCase();
+  const hash=await hashPass(newPass);
+  user.hash=hash;
+  saveUsers(users);
+  authMsg(`Nova senha (anote!): <strong>${newPass}</strong><br>Faça login e altere sua senha.`,true);
+}
+
+function doLogout(){
+  DB.del(SESSION_KEY);
+  currentUser=null;
+  document.getElementById('app').style.display='none';
+  document.getElementById('auth-wrap').style.display='flex';
+  showView('login');
+  toast('Sessão encerrada.');
+}
+
+// ═══════════════════════════════════════════════
+// APP START
+// ═══════════════════════════════════════════════
+let curPage='dashboard';
+let charts={};
+
+function startApp(){
+  document.getElementById('auth-wrap').style.display='none';
+  document.getElementById('app').style.display='block';
+  document.getElementById('nav-name').textContent=currentUser.name;
+  document.getElementById('nav-avatar').textContent=currentUser.name[0].toUpperCase();
+  goto('dashboard');
+  autoUpdateStatus();
+}
+
+function goto(page){
+  curPage=page;
+  document.querySelectorAll('.nav-item').forEach(el=>{
+    el.classList.toggle('active',el.textContent.trim().toLowerCase().includes(page)||
+      (page==='dashboard'&&el.textContent.includes('Dashboard'))||
+      (page==='clientes'&&el.textContent.includes('Clientes'))||
+      (page==='cobrancas'&&el.textContent.includes('Cobranças'))||
+      (page==='historico'&&el.textContent.includes('Histórico'))||
+      (page==='relatorios'&&el.textContent.includes('Relatórios'))
+    );
+  });
+  const titles={dashboard:'Dashboard',clientes:'Clientes',cobrancas:'Cobranças',historico:'Histórico',relatorios:'Relatórios'};
+  document.getElementById('page-title').textContent=titles[page]||page;
+  Object.values(charts).forEach(c=>{try{c.destroy()}catch{}});
+  charts={};
+  const renders={dashboard:renderDashboard,clientes:renderClientes,cobrancas:renderCobrancas,historico:renderHistorico,relatorios:renderRelatorios};
+  (renders[page]||renderDashboard)();
+  closeSidebar();
+}
+
+// ═══════════════════════════════════════════════
+// HELPERS
+// ═══════════════════════════════════════════════
+const R=(v)=>'R$ '+Number(v).toLocaleString('pt-BR',{minimumFractionDigits:2,maximumFractionDigits:2});
+const fmtDate=(d)=>{if(!d)return'—';const[y,m,day]=d.split('-');return`${day}/${m}/${y}`};
+const today=()=>new Date().toISOString().slice(0,10);
+const diffDays=(a,b)=>Math.floor((new Date(b)-new Date(a))/(1000*60*60*24));
+
+function calcCobranca(c){
+  const hoje=today();
+  const venc=c.dataVenc;
+  const diasAtraso=venc<hoje?diffDays(venc,hoje):0;
+  const meses=diasAtraso/30;
+  const orig=parseFloat(c.valor)||0;
+  const taxa=(parseFloat(c.juros)||0)/100;
+  const multaPct=(parseFloat(c.multa)||0)/100;
+  const jurosSimples=orig*taxa*meses;
+  const jurosCompostos=orig*(Math.pow(1+taxa,meses)-1);
+  const multaVal=diasAtraso>0?orig*multaPct:0;
+  const total=orig+jurosCompostos+multaVal;
+  return{diasAtraso,jurosSimples,jurosCompostos,multaVal,total,orig};
+}
+
+function autoUpdateStatus(){
+  const cob=getMyData('cobrancas');
+  let changed=false;
+  const hoje=today();
+  cob.forEach(c=>{
+    if(c.status==='pendente'&&c.dataVenc<hoje){c.status='atrasado';changed=true;}
+  });
+  if(changed)saveMyData('cobrancas',cob);
+}
+
+// ═══════════════════════════════════════════════
+// TOAST
+// ═══════════════════════════════════════════════
+function toast(msg,err){
+  const el=document.createElement('div');
+  el.className='toast'+(err?' err':' ok');
+  el.textContent=msg;
+  document.getElementById('toast').appendChild(el);
+  setTimeout(()=>el.remove(),3000);
+}
+
+// ═══════════════════════════════════════════════
+// THEME
+// ═══════════════════════════════════════════════
+let darkMode=true;
+function toggleTheme(){
+  darkMode=!darkMode;
+  document.body.classList.toggle('light',!darkMode);
+  document.getElementById('theme-btn').textContent=darkMode?'🌙':'☀️';
+  if(curPage==='dashboard')setTimeout(renderDashboard,50);
+}
+
+// ═══════════════════════════════════════════════
+// SIDEBAR
+// ═══════════════════════════════════════════════
+function toggleSidebar(){
+  document.getElementById('sidebar').classList.toggle('open');
+  document.getElementById('sb-overlay').classList.toggle('open');
+}
+function closeSidebar(){
+  document.getElementById('sidebar').classList.remove('open');
+  document.getElementById('sb-overlay').classList.remove('open');
+}
+
+// ═══════════════════════════════════════════════
+// MODAL
+// ═══════════════════════════════════════════════
+function openModal(id){document.getElementById(id).classList.add('open')}
+function closeModal(id){document.getElementById(id).classList.remove('open')}
+
+// ═══════════════════════════════════════════════
+// MASKS
+// ═══════════════════════════════════════════════
+function maskTel(el){
+  let v=el.value.replace(/\D/g,'').slice(0,11);
+  if(v.length>10)v=v.replace(/(\d{2})(\d{5})(\d{4})/,'($1) $2-$3');
+  else if(v.length>6)v=v.replace(/(\d{2})(\d{4})(\d*)/,'($1) $2-$3');
+  else if(v.length>2)v=v.replace(/(\d{2})(\d*)/,'($1) $2');
+  el.value=v;
+}
+function maskCPF(el){
+  let v=el.value.replace(/\D/g,'').slice(0,11);
+  v=v.replace(/(\d{3})(\d)/,'$1.$2').replace(/(\d{3})(\d)/,'$1.$2').replace(/(\d{3})(\d{1,2})$/,'$1-$2');
+  el.value=v;
+}
+
+// ═══════════════════════════════════════════════
+// CLIENTES
+// ═══════════════════════════════════════════════
+let clienteFilter='';
+function renderClientes(){
+  const clientes=getMyData('clientes');
+  const filtered=clientes.filter(c=>c.nome.toLowerCase().includes(clienteFilter.toLowerCase()));
+  const rows=filtered.length?filtered.map((c,i)=>`
+    <tr>
+      <td>${c.nome}</td>
+      <td>${c.tel||'—'}</td>
+      <td>${c.cpf||'—'}</td>
+      <td>${c.end||'—'}</td>
+      <td><div class="actions-cell">
+        <button class="btn btn-ghost btn-sm" onclick="editCliente('${c.id}')">✏️</button>
+        <button class="btn btn-danger btn-sm" onclick="delCliente('${c.id}')">🗑</button>
+      </div></td>
+    </tr>`).join(''):`<tr class="empty-row"><td colspan="5">Nenhum cliente cadastrado.</td></tr>`;
+  document.getElementById('content').innerHTML=`
+    <div class="section-header">
+      <span class="section-title">Clientes (${clientes.length})</span>
+      <button class="btn btn-primary btn-sm" onclick="openModalCliente()">+ Novo cliente</button>
+    </div>
+    <div class="filters">
+      <input type="text" placeholder="🔍 Buscar por nome..." value="${clienteFilter}" oninput="clienteFilter=this.value;renderClientes()" />
+    </div>
+    <div class="table-wrap"><table>
+      <thead><tr><th>Nome</th><th>Telefone</th><th>CPF</th><th>Endereço</th><th>Ações</th></tr></thead>
+      <tbody>${rows}</tbody>
+    </table></div>`;
+}
+
+function openModalCliente(id){
+  document.getElementById('mc-id').value=id||'';
+  document.getElementById('mc-title').textContent=id?'Editar Cliente':'Novo Cliente';
+  if(id){
+    const c=getMyData('clientes').find(x=>x.id===id);
+    if(c){
+      document.getElementById('mc-nome').value=c.nome||'';
+      document.getElementById('mc-tel').value=c.tel||'';
+      document.getElementById('mc-cpf').value=c.cpf||'';
+      document.getElementById('mc-end').value=c.end||'';
+      document.getElementById('mc-obs').value=c.obs||'';
+    }
+  } else {
+    ['mc-nome','mc-tel','mc-cpf','mc-end','mc-obs'].forEach(i=>document.getElementById(i).value='');
+  }
+  openModal('modal-cliente');
+}
+function editCliente(id){openModalCliente(id)}
+
+function saveCliente(){
+  const nome=document.getElementById('mc-nome').value.trim();
+  if(!nome)return toast('Nome obrigatório.',true);
+  const id=document.getElementById('mc-id').value||'c_'+Date.now();
+  const clientes=getMyData('clientes');
+  const c={id,nome,tel:document.getElementById('mc-tel').value,cpf:document.getElementById('mc-cpf').value,end:document.getElementById('mc-end').value,obs:document.getElementById('mc-obs').value};
+  const idx=clientes.findIndex(x=>x.id===id);
+  if(idx>=0)clientes[idx]=c; else clientes.push(c);
+  saveMyData('clientes',clientes);
+  closeModal('modal-cliente');
+  toast(idx>=0?'Cliente atualizado!':'Cliente cadastrado!');
+  renderClientes();
+}
+
+function delCliente(id){
+  if(!confirm('Excluir este cliente?'))return;
+  saveMyData('clientes',getMyData('clientes').filter(c=>c.id!==id));
+  toast('Cliente excluído.');
+  renderClientes();
+}
+
+// ═══════════════════════════════════════════════
+// COBRANÇAS
+// ═══════════════════════════════════════════════
+let cobFilter={q:'',status:'',de:'',ate:''};
+function renderCobrancas(){
+  const cob=getMyData('cobrancas');
+  const clientes=getMyData('clientes');
+  let filtered=cob.filter(c=>{
+    const nomeCli=clientes.find(x=>x.id===c.clienteId)?.nome||'';
+    if(cobFilter.q&&!nomeCli.toLowerCase().includes(cobFilter.q.toLowerCase()))return false;
+    if(cobFilter.status&&c.status!==cobFilter.status)return false;
+    if(cobFilter.de&&c.dataVenc<cobFilter.de)return false;
+    if(cobFilter.ate&&c.dataVenc>cobFilter.ate)return false;
+    return true;
+  });
+  const rows=filtered.length?filtered.map(c=>{
+    const cli=clientes.find(x=>x.id===c.clienteId);
+    const calc=calcCobranca(c);
+    const badge={'pago':'badge-pago','pendente':'badge-pendente','atrasado':'badge-atrasado'}[c.status]||'badge-pendente';
+    const label={'pago':'Pago','pendente':'Pendente','atrasado':'Atrasado'}[c.status]||c.status;
+    return`<tr>
+      <td>${cli?.nome||'—'}</td>
+      <td>${R(c.valor)}</td>
+      <td>${R(calc.total)}</td>
+      <td>${fmtDate(c.dataVenc)}</td>
+      <td>${calc.diasAtraso>0?calc.diasAtraso+' dias':'—'}</td>
+      <td><span class="badge ${badge}">${label}</span></td>
+      <td><div class="actions-cell">
+        <button class="btn btn-ghost btn-sm" onclick="openPagamento('${c.id}')" title="Registrar pagamento">💵</button>
+        <button class="btn btn-ghost btn-sm" onclick="editCobranca('${c.id}')">✏️</button>
+        <button class="btn btn-danger btn-sm" onclick="delCobranca('${c.id}')">🗑</button>
+      </div></td>
+    </tr>`;
+  }).join(''):`<tr class="empty-row"><td colspan="7">Nenhuma cobrança encontrada.</td></tr>`;
+  document.getElementById('content').innerHTML=`
+    <div class="section-header">
+      <span class="section-title">Cobranças (${cob.length})</span>
+      <button class="btn btn-primary btn-sm" onclick="openModalCobranca()">+ Nova cobrança</button>
+    </div>
+    <div class="filters">
+      <input type="text" placeholder="🔍 Buscar cliente..." value="${cobFilter.q}" oninput="cobFilter.q=this.value;renderCobrancas()" />
+      <select onchange="cobFilter.status=this.value;renderCobrancas()">
+        <option value="">Todos os status</option>
+        <option value="pendente" ${cobFilter.status==='pendente'?'selected':''}>Pendente</option>
+        <option value="pago" ${cobFilter.status==='pago'?'selected':''}>Pago</option>
+        <option value="atrasado" ${cobFilter.status==='atrasado'?'selected':''}>Atrasado</option>
+      </select>
+      <input type="date" value="${cobFilter.de}" onchange="cobFilter.de=this.value;renderCobrancas()" title="Vencimento de:" />
+      <input type="date" value="${cobFilter.ate}" onchange="cobFilter.ate=this.value;renderCobrancas()" title="Vencimento até:" />
+    </div>
+    <div class="table-wrap"><table>
+      <thead><tr><th>Cliente</th><th>Valor orig.</th><th>Total atualiz.</th><th>Vencimento</th><th>Atraso</th><th>Status</th><th>Ações</th></tr></thead>
+      <tbody>${rows}</tbody>
+    </table></div>`;
+}
+
+function openModalCobranca(id){
+  const clientes=getMyData('clientes');
+  const sel=document.getElementById('mb-cliente');
+  sel.innerHTML=clientes.map(c=>`<option value="${c.id}">${c.nome}</option>`).join('');
+  if(!clientes.length){toast('Cadastre um cliente primeiro.',true);return;}
+  document.getElementById('mb-id').value=id||'';
+  document.getElementById('mb-title').textContent=id?'Editar Cobrança':'Nova Cobrança';
+  document.getElementById('calc-preview').style.display='none';
+  if(id){
+    const c=getMyData('cobrancas').find(x=>x.id===id);
+    if(c){
+      sel.value=c.clienteId;
+      document.getElementById('mb-valor').value=c.valor;
+      document.getElementById('mb-juros').value=c.juros||0;
+      document.getElementById('mb-data-emp').value=c.dataEmp||'';
+      document.getElementById('mb-data-venc').value=c.dataVenc||'';
+      document.getElementById('mb-multa').value=c.multa||0;
+      document.getElementById('mb-status').value=c.status;
+      document.getElementById('mb-obs').value=c.obs||'';
+      calcPreview();
+    }
+  } else {
+    ['mb-valor','mb-juros','mb-multa','mb-obs'].forEach(i=>document.getElementById(i).value='');
+    document.getElementById('mb-juros').value=0;
+    document.getElementById('mb-multa').value=0;
+    document.getElementById('mb-data-emp').value=today();
+    document.getElementById('mb-data-venc').value='';
+    document.getElementById('mb-status').value='pendente';
+  }
+  openModal('modal-cobranca');
+}
+function editCobranca(id){openModalCobranca(id)}
+
+function calcPreview(){
+  const valor=parseFloat(document.getElementById('mb-valor').value)||0;
+  const venc=document.getElementById('mb-data-venc').value;
+  if(!valor||!venc){document.getElementById('calc-preview').style.display='none';return;}
+  const fake={valor,juros:document.getElementById('mb-juros').value,multa:document.getElementById('mb-multa').value,dataVenc:venc};
+  const calc=calcCobranca(fake);
+  document.getElementById('calc-preview').style.display='block';
+  document.getElementById('cp-orig').textContent=R(calc.orig);
+  document.getElementById('cp-dias').textContent=calc.diasAtraso>0?calc.diasAtraso+' dias':'Sem atraso';
+  document.getElementById('cp-jsimples').textContent=R(calc.jurosSimples);
+  document.getElementById('cp-jcompostos').textContent=R(calc.jurosCompostos);
+  document.getElementById('cp-multa').textContent=R(calc.multaVal);
+  document.getElementById('cp-total').textContent=R(calc.total);
+}
+
+function saveCobranca(){
+  const clienteId=document.getElementById('mb-cliente').value;
+  const valor=document.getElementById('mb-valor').value;
+  const dataVenc=document.getElementById('mb-data-venc').value;
+  if(!clienteId||!valor||!dataVenc)return toast('Preencha cliente, valor e vencimento.',true);
+  const id=document.getElementById('mb-id').value||'b_'+Date.now();
+  const cob=getMyData('cobrancas');
+  const c={id,clienteId,valor:parseFloat(valor),juros:parseFloat(document.getElementById('mb-juros').value)||0,dataEmp:document.getElementById('mb-data-emp').value,dataVenc,multa:parseFloat(document.getElementById('mb-multa').value)||0,status:document.getElementById('mb-status').value,obs:document.getElementById('mb-obs').value,criadoEm:new Date().toISOString()};
+  const idx=cob.findIndex(x=>x.id===id);
+  if(idx>=0)cob[idx]=c; else cob.push(c);
+  saveMyData('cobrancas',cob);
+  closeModal('modal-cobranca');
+  toast(idx>=0?'Cobrança atualizada!':'Cobrança criada!');
+  renderCobrancas();
+}
+
+function delCobranca(id){
+  if(!confirm('Excluir esta cobrança?'))return;
+  saveMyData('cobrancas',getMyData('cobrancas').filter(c=>c.id!==id));
+  toast('Cobrança excluída.');
+  renderCobrancas();
+}
+
+// ═══════════════════════════════════════════════
+// PAGAMENTO
+// ═══════════════════════════════════════════════
+function openPagamento(cobId){
+  document.getElementById('mp-id').value=cobId;
+  document.getElementById('mp-valor').value='';
+  document.getElementById('mp-data').value=today();
+  document.getElementById('mp-obs').value='';
+  openModal('modal-pagamento');
+}
+function savePagamento(){
+  const cobId=document.getElementById('mp-id').value;
+  const valor=parseFloat(document.getElementById('mp-valor').value);
+  const data=document.getElementById('mp-data').value;
+  if(!valor||!data)return toast('Preencha valor e data.',true);
+  const cob=getMyData('cobrancas');
+  const c=cob.find(x=>x.id===cobId);
+  if(!c)return;
+  // histórico
+  const hist=getMyData('historico');
+  const clientes=getMyData('clientes');
+  const cli=clientes.find(x=>x.id===c.clienteId);
+  hist.push({id:'h_'+Date.now(),cobId,clienteNome:cli?.nome||'?',valor,data,obs:document.getElementById('mp-obs').value,tipo:'pagamento'});
+  saveMyData('historico',hist);
+  // atualizar status
+  const calc=calcCobranca(c);
+  if(valor>=calc.total)c.status='pago';
+  saveMyData('cobrancas',cob);
+  closeModal('modal-pagamento');
+  toast('Pagamento registrado!');
+  if(curPage==='cobrancas')renderCobrancas();
+  if(curPage==='historico')renderHistorico();
+}
+
+// ═══════════════════════════════════════════════
+// HISTÓRICO
+// ═══════════════════════════════════════════════
+function renderHistorico(){
+  const hist=[...getMyData('historico')].reverse();
+  const items=hist.length?hist.map(h=>`
+    <div class="hist-item">
+      <div class="hist-dot green"></div>
+      <div class="hist-info">
+        <div class="hist-label">${h.clienteNome} ${h.obs?'· '+h.obs:''}</div>
+        <div class="hist-date">${fmtDate(h.data)}</div>
+      </div>
+      <div class="hist-val">${R(h.valor)}</div>
+    </div>`).join(''):`<p style="color:var(--gray5);padding:20px 0">Nenhum pagamento registrado ainda.</p>`;
+  const total=hist.reduce((a,h)=>a+h.valor,0);
+  document.getElementById('content').innerHTML=`
+    <div class="section-header">
+      <span class="section-title">Histórico de pagamentos</span>
+      <span style="font-size:13px;color:var(--gray5)">Total recebido: <strong style="color:var(--green3)">${R(total)}</strong></span>
+    </div>
+    <div style="background:var(--gray1);border:1px solid var(--gray3);border-radius:var(--radius-lg);padding:16px">${items}</div>`;
+}
+
+// ═══════════════════════════════════════════════
+// DASHBOARD
+// ═══════════════════════════════════════════════
+function renderDashboard(){
+  const cob=getMyData('cobrancas');
+  const clientes=getMyData('clientes');
+  const hist=getMyData('historico');
+  const totalReceber=cob.filter(c=>c.status!=='pago').reduce((a,c)=>a+calcCobranca(c).total,0);
+  const totalRecebido=hist.reduce((a,h)=>a+h.valor,0);
+  const atrasados=cob.filter(c=>c.status==='atrasado').length;
+  const pendentes=cob.filter(c=>c.status==='pendente').length;
+  const pagos=cob.filter(c=>c.status==='pago').length;
+  const hoje=today();
+  const venceHoje=cob.filter(c=>c.dataVenc===hoje&&c.status!=='pago');
+  const vence7=cob.filter(c=>c.dataVenc>hoje&&c.dataVenc<=new Date(Date.now()+7*864e5).toISOString().slice(0,10)&&c.status!=='pago');
+
+  document.getElementById('content').innerHTML=`
+    <div class="stat-grid">
+      <div class="stat-card">
+        <div class="stat-top"><div class="stat-icon green">💰</div></div>
+        <div class="stat-label">Total a receber</div>
+        <div class="stat-value" style="font-size:18px">${R(totalReceber)}</div>
+        <div class="stat-sub">${cob.filter(c=>c.status!=='pago').length} cobranças em aberto</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-top"><div class="stat-icon blue">✅</div></div>
+        <div class="stat-label">Total recebido</div>
+        <div class="stat-value" style="font-size:18px;color:var(--green3)">${R(totalRecebido)}</div>
+        <div class="stat-sub">${hist.length} pagamentos</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-top"><div class="stat-icon amber">⏰</div></div>
+        <div class="stat-label">Em atraso</div>
+        <div class="stat-value" style="color:var(--red)">${atrasados}</div>
+        <div class="stat-sub">cobranças atrasadas</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-top"><div class="stat-icon green">👥</div></div>
+        <div class="stat-label">Clientes</div>
+        <div class="stat-value">${clientes.length}</div>
+        <div class="stat-sub">cadastrados</div>
+      </div>
+    </div>
+
+    ${venceHoje.length?`<div style="background:var(--amber-bg);border:1px solid var(--amber);border-radius:var(--radius);padding:12px 16px;margin-bottom:16px;font-size:13px">
+      ⚠️ <strong>${venceHoje.length} cobrança(s)</strong> vence(m) hoje!
+      ${venceHoje.map(c=>{const cli=clientes.find(x=>x.id===c.clienteId);return`<span style="margin-left:8px;color:var(--gray7)">${cli?.nome||'?'} · ${R(c.valor)}</span>`}).join('')}
+    </div>`:''}
+
+    ${vence7.length?`<div style="background:var(--blue-bg);border:1px solid var(--blue);border-radius:var(--radius);padding:10px 16px;margin-bottom:16px;font-size:13px;color:var(--gray6)">
+      📅 ${vence7.length} cobrança(s) vencem nos próximos 7 dias.
+    </div>`:''}
+
+    <div class="chart-grid">
+      <div class="chart-card">
+        <div class="chart-title">Status das cobranças</div>
+        <canvas id="chart-status" height="200"></canvas>
+      </div>
+      <div class="chart-card">
+        <div class="chart-title">Financeiro geral</div>
+        <canvas id="chart-fin" height="200"></canvas>
+      </div>
+    </div>
+
+    <div class="section-header" style="margin-top:4px">
+      <span class="section-title">Últimas cobranças</span>
+      <button class="btn btn-ghost btn-sm" onclick="goto('cobrancas')">Ver todas →</button>
+    </div>
+    <div class="table-wrap"><table>
+      <thead><tr><th>Cliente</th><th>Valor</th><th>Vencimento</th><th>Status</th></tr></thead>
+      <tbody>${cob.slice(-5).reverse().map(c=>{
+        const cli=clientes.find(x=>x.id===c.clienteId);
+        const badge={'pago':'badge-pago','pendente':'badge-pendente','atrasado':'badge-atrasado'}[c.status];
+        const label={'pago':'Pago','pendente':'Pendente','atrasado':'Atrasado'}[c.status];
+        return`<tr><td>${cli?.nome||'—'}</td><td>${R(c.valor)}</td><td>${fmtDate(c.dataVenc)}</td><td><span class="badge ${badge}">${label}</span></td></tr>`;
+      }).join('')||'<tr class="empty-row"><td colspan="4">Sem cobranças ainda.</td></tr>'}</tbody>
+    </table></div>`;
+
+  // Charts
+  const ctx1=document.getElementById('chart-status');
+  const ctx2=document.getElementById('chart-fin');
+  if(ctx1){
+    charts.status=new Chart(ctx1,{type:'doughnut',data:{labels:['Pago','Pendente','Atrasado'],datasets:[{data:[pagos,pendentes,atrasados],backgroundColor:['#40916c','#d29922','#da3633'],borderWidth:0}]},options:{plugins:{legend:{position:'bottom',labels:{color:darkMode?'#8b949e':'#64748b',font:{size:12}}}},cutout:'65%'}});
+  }
+  if(ctx2){
+    charts.fin=new Chart(ctx2,{type:'bar',data:{labels:['A receber','Recebido'],datasets:[{data:[totalReceber,totalRecebido],backgroundColor:['#388bfd','#40916c'],borderRadius:8,borderWidth:0}]},options:{plugins:{legend:{display:false}},scales:{y:{ticks:{color:darkMode?'#8b949e':'#64748b',callback:v=>'R$'+v.toLocaleString('pt-BR')},grid:{color:darkMode?'#30363d':'#e2e8f0'}},x:{ticks:{color:darkMode?'#8b949e':'#64748b'},grid:{display:false}}}}});
+  }
+}
+
+// ═══════════════════════════════════════════════
+// RELATÓRIOS
+// ═══════════════════════════════════════════════
+function renderRelatorios(){
+  document.getElementById('content').innerHTML=`
+    <div class="section-header"><span class="section-title">Relatórios e exportação</span></div>
+    <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:14px">
+      <div class="stat-card" style="cursor:pointer" onclick="exportCSV()">
+        <div style="font-size:32px;margin-bottom:10px">📊</div>
+        <div style="font-size:15px;font-weight:600;color:var(--white);margin-bottom:4px">Exportar Excel (CSV)</div>
+        <div style="font-size:12px;color:var(--gray5)">Baixar todas as cobranças em planilha</div>
+      </div>
+      <div class="stat-card" style="cursor:pointer" onclick="printReport()">
+        <div style="font-size:32px;margin-bottom:10px">🖨️</div>
+        <div style="font-size:15px;font-weight:600;color:var(--white);margin-bottom:4px">Imprimir / PDF</div>
+        <div style="font-size:12px;color:var(--gray5)">Abrir janela de impressão</div>
+      </div>
+      <div class="stat-card" style="cursor:pointer" onclick="exportClientesCSV()">
+        <div style="font-size:32px;margin-bottom:10px">👥</div>
+        <div style="font-size:15px;font-weight:600;color:var(--white);margin-bottom:4px">Exportar clientes</div>
+        <div style="font-size:12px;color:var(--gray5)">Lista de clientes em CSV</div>
+      </div>
+      <div class="stat-card" style="cursor:pointer" onclick="backupData()">
+        <div style="font-size:32px;margin-bottom:10px">💾</div>
+        <div style="font-size:15px;font-weight:600;color:var(--white);margin-bottom:4px">Backup dos dados</div>
+        <div style="font-size:12px;color:var(--gray5)">Exportar backup completo (JSON)</div>
+      </div>
+      <div class="stat-card" style="cursor:pointer" onclick="document.getElementById('restore-input').click()">
+        <div style="font-size:32px;margin-bottom:10px">📥</div>
+        <div style="font-size:15px;font-weight:600;color:var(--white);margin-bottom:4px">Restaurar backup</div>
+        <div style="font-size:12px;color:var(--gray5)">Importar arquivo de backup</div>
+        <input type="file" id="restore-input" accept=".json" style="display:none" onchange="restoreData(event)" />
+      </div>
+    </div>`;
+}
+
+function exportCSV(){
+  const cob=getMyData('cobrancas');
+  const clientes=getMyData('clientes');
+  const rows=[['Cliente','CPF','Valor Original','Total Atualizado','Juros Compostos','Multa','Data Empréstimo','Data Vencimento','Dias Atraso','Status','Observações']];
+  cob.forEach(c=>{
+    const cli=clientes.find(x=>x.id===c.clienteId);
+    const calc=calcCobranca(c);
+    rows.push([cli?.nome||'?',cli?.cpf||'',c.valor.toFixed(2),calc.total.toFixed(2),calc.jurosCompostos.toFixed(2),calc.multaVal.toFixed(2),c.dataEmp||'',c.dataVenc||'',calc.diasAtraso,c.status,c.obs||'']);
+  });
+  const csv=rows.map(r=>r.map(v=>`"${String(v).replace(/"/g,'""')}"`).join(',')).join('\n');
+  dlFile('\uFEFF'+csv,'cobranças.csv','text/csv');
+  toast('CSV exportado!');
+}
+
+function exportClientesCSV(){
+  const clientes=getMyData('clientes');
+  const rows=[['Nome','Telefone','CPF','Endereço','Observações']];
+  clientes.forEach(c=>rows.push([c.nome,c.tel||'',c.cpf||'',c.end||'',c.obs||'']));
+  const csv=rows.map(r=>r.map(v=>`"${String(v).replace(/"/g,'""')}"`).join(',')).join('\n');
+  dlFile('\uFEFF'+csv,'clientes.csv','text/csv');
+  toast('Clientes exportados!');
+}
+
+function backupData(){
+  const data={clientes:getMyData('clientes'),cobrancas:getMyData('cobrancas'),historico:getMyData('historico'),exportedAt:new Date().toISOString(),user:currentUser.email};
+  dlFile(JSON.stringify(data,null,2),'backup_cobrafacil_'+today()+'.json','application/json');
+  toast('Backup salvo!');
+}
+
+function restoreData(e){
+  const file=e.target.files[0];
+  if(!file)return;
+  const reader=new FileReader();
+  reader.onload=ev=>{
+    try{
+      const data=JSON.parse(ev.target.result);
+      if(data.clientes)saveMyData('clientes',data.clientes);
+      if(data.cobrancas)saveMyData('cobrancas',data.cobrancas);
+      if(data.historico)saveMyData('historico',data.historico);
+      toast('Backup restaurado!');
+      renderRelatorios();
+    }catch{toast('Arquivo inválido.',true);}
+  };
+  reader.readAsText(file);
+}
+
+function printReport(){
+  const cob=getMyData('cobrancas');
+  const clientes=getMyData('clientes');
+  const rows=cob.map(c=>{
+    const cli=clientes.find(x=>x.id===c.clienteId);
+    const calc=calcCobranca(c);
+    return`<tr><td>${cli?.nome||'?'}</td><td>R$ ${c.valor.toFixed(2)}</td><td>R$ ${calc.total.toFixed(2)}</td><td>${fmtDate(c.dataVenc)}</td><td>${calc.diasAtraso||'—'}</td><td>${c.status}</td></tr>`;
+  }).join('');
+  const w=window.open('','_blank');
+  w.document.write(`<!DOCTYPE html><html><head><meta charset="UTF-8"><title>Relatório CobraFácil</title>
+  <style>body{font-family:Arial;font-size:12px;padding:20px}h1{font-size:18px;margin-bottom:4px}p{color:#666;margin-bottom:16px}table{width:100%;border-collapse:collapse}th,td{border:1px solid #ddd;padding:7px 10px;text-align:left}th{background:#f0f0f0;font-weight:600}@media print{button{display:none}}
+.creditos{text-align:center;padding:20px;margin-top:30px;font-size:14px}
+.creditos a{display:inline-flex;align-items:center;gap:8px;color:#9ca3af;text-decoration:none;font-weight:600;transition:all .3s ease}
+.creditos a:hover{color:#E1306C;transform:translateY(-2px) scale(1.05);text-shadow:0 0 10px rgba(225,48,108,.4)}
+.creditos .icon{font-size:18px;transition:transform .3s ease}
+.creditos a:hover .icon{transform:rotate(10deg) scale(1.15)}
+
+</style>
+  </head><body>
+  <h1>CobraFácil — Relatório de Cobranças</h1>
+  <p>Gerado em ${new Date().toLocaleString('pt-BR')} · ${currentUser.name}</p>
+  <button onclick="window.print()" style="margin-bottom:16px;padding:8px 16px;background:#2d6a4f;color:#fff;border:none;border-radius:6px;cursor:pointer">🖨️ Imprimir</button>
+  <table><thead><tr><th>Cliente</th><th>Valor orig.</th><th>Total atual.</th><th>Vencimento</th><th>Dias atraso</th><th>Status</th></tr></thead><tbody>${rows}</tbody></table>
+  
+<footer class="creditos">
+<a href="https://instagram.com/carlos_danieltxt" target="_blank">
+<span class="icon">📷</span><span>Criado por Fernandes</span>
+</a>
+</footer>
+
+</body></html>`);
+  w.document.close();
+}
+
+function dlFile(content,name,type){
+  const a=document.createElement('a');
+  a.href=URL.createObjectURL(new Blob([content],{type}));
+  a.download=name;a.click();
+}
+
+// ═══════════════════════════════════════════════
+// INIT
+// ═══════════════════════════════════════════════
+initSession();
+</script>
+
+<footer class="creditos">
+<a href="https://instagram.com/carlos_danieltxt" target="_blank">
+<span class="icon">📷</span><span>Criado por Fernandes</span>
+</a>
+</footer>
+
+</body>
+</html>
